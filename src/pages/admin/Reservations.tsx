@@ -52,6 +52,8 @@ export const ReservationDetail: React.FC<{ id: string | null; onClose: () => voi
   const [cancelOpen, setCancelOpen] = useState(false);
   const [reason, setReason] = useState('');
   const [cashOpen, setCashOpen] = useState(false);
+  const [declareOpen, setDeclareOpen] = useState(false);
+  const [declareAmount, setDeclareAmount] = useState('');
   const [resched, setResched] = useState(false);
   const [newStart, setNewStart] = useState<string | null>(null);
   const [edit, setEdit] = useState<{ internal_notes: string; montant_total: string; nom: string; telephone: string; email: string } | null>(null);
@@ -100,7 +102,13 @@ export const ReservationDetail: React.FC<{ id: string | null; onClose: () => voi
             {r.reschedule_count > 0 && <Badge tone="blue">Reportée ×{r.reschedule_count}</Badge>}
           </div>
 
-          {r.statut === 'a_traiter' && <Alert tone="warning">Paiement reçu alors que le créneau avait été repris : proposez un autre créneau (bouton « Reporter ») puis confirmez, ou procédez à un remboursement.</Alert>}
+          {r.statut === 'a_traiter' && <Alert tone="warning">Paiement reçu alors que le créneau avait déjà été payé par un autre client (ou était passé) : proposez un autre créneau (bouton « Reporter ») puis confirmez, ou procédez à un remboursement.</Alert>}
+          {!order && r.statut === 'en_attente' && (
+            <div className="flex flex-col gap-3 rounded-2xl border border-amberish/30 bg-amberish/10 p-4 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-sm text-bone-200"><Banknote className="mr-2 inline h-4 w-4 text-amberish" />En attente de paiement : le créneau n’est pas bloqué. Il sera attribué au premier client qui paie (acompte ou total).</p>
+              <Button size="sm" onClick={() => { setDeclareAmount(String(r.montant_total)); setDeclareOpen(true); }}>Paiement reçu</Button>
+            </div>
+          )}
           {order && <OrderPanel reservation={r} order={order} onChanged={() => { reload(); onChanged?.(); }} />}
           {!order && r.payment_status === 'en_attente_validation' && (
             <div className="flex flex-col gap-3 rounded-2xl border border-sky-400/30 bg-sky-400/10 p-4 sm:flex-row sm:items-center sm:justify-between">
@@ -154,7 +162,7 @@ export const ReservationDetail: React.FC<{ id: string | null; onClose: () => voi
 
               {active && (
                 <div className="flex flex-wrap gap-2 border-t border-ink-600/70 pt-5">
-                  {r.booking_mode === 'slot' && <Button size="sm" variant="outline" icon={<CalendarClock className="h-4 w-4" />} onClick={() => setResched(!resched)}>Reporter</Button>}
+                  {r.booking_mode === 'slot' && r.statut !== 'en_attente' && <Button size="sm" variant="outline" icon={<CalendarClock className="h-4 w-4" />} onClick={() => setResched(!resched)}>Reporter</Button>}
                   {r.statut === 'a_traiter' && <Button size="sm" loading={busy === 'confirm'} onClick={() => run('confirm', () => api(`/admin/reservations/${r.id}`, { method: 'PATCH', body: { statut: 'confirmee' } }), 'Réservation confirmée')}>Confirmer</Button>}
                   {!order && r.statut === 'confirmee' && r.payment_status !== 'paye' && r.payment_status !== 'en_attente_validation' && <Button size="sm" variant="subtle" icon={<Banknote className="h-4 w-4" />} onClick={() => setCashOpen(true)}>Encaisser en espèces</Button>}
                   {r.statut === 'confirmee' && r.session_status === 'autorisee' && <Button size="sm" variant="subtle" icon={<Play className="h-4 w-4" />} loading={busy === 'start'} onClick={() => run('start', () => api(`/admin/reservations/${r.id}/session-status`, { method: 'POST', body: { status: 'en_cours' } }), 'Session démarrée')}>Démarrer</Button>}
@@ -240,6 +248,22 @@ export const ReservationDetail: React.FC<{ id: string | null; onClose: () => voi
       <Confirm open={cashOpen} onClose={() => setCashOpen(false)} title="Paiement en espèces reçu ?" confirmLabel="Oui, j’ai reçu le paiement"
         message={<>Confirmez avoir reçu <strong>{fcfa(r?.solde)}</strong> en espèces. Le paiement passera à « Payé » et la session à « Autorisée à commencer ».</>}
         onConfirm={async () => { if (await run('cash', () => api(`/admin/reservations/${r!.id}/validate-cash`, { method: 'POST' }), 'Paiement validé : session autorisée à commencer')) setCashOpen(false); }} />
+      <Modal open={declareOpen} onClose={() => setDeclareOpen(false)} title="Paiement reçu"
+        footer={<><Button variant="ghost" onClick={() => setDeclareOpen(false)}>Annuler</Button>
+          <Button loading={busy === 'declare'} disabled={!Number(declareAmount)}
+            onClick={async () => { if (await run('declare', () => api(`/admin/reservations/${r!.id}/declare-payment`, { method: 'POST', body: { amount: Number(declareAmount) } }), 'Paiement enregistré : réservation validée')) setDeclareOpen(false); }}>
+            Valider la réservation</Button></>}>
+        {r && (
+          <div className="space-y-4">
+            <p className="text-sm text-bone-300">Indiquez le montant reçu (espèces, Wave, Orange Money…). Le système valide alors la réservation et bloque le créneau, s’il n’a pas déjà été payé par un autre client.</p>
+            <div className="flex flex-wrap gap-2">
+              <Button size="sm" variant={declareAmount === String(r.montant_total) ? 'primary' : 'subtle'} onClick={() => setDeclareAmount(String(r.montant_total))}>Paiement intégral ({fcfa(r.montant_total)})</Button>
+              <Button size="sm" variant={declareAmount === String(Math.ceil((r.montant_total || 0) / 2)) ? 'primary' : 'subtle'} onClick={() => setDeclareAmount(String(Math.ceil((r.montant_total || 0) / 2)))}>Acompte 50 % ({fcfa(Math.ceil((r.montant_total || 0) / 2))})</Button>
+            </div>
+            <Field label="Montant reçu (FCFA)"><Input type="number" min={1} max={r.montant_total} value={declareAmount} onChange={(e) => setDeclareAmount(e.target.value)} /></Field>
+          </div>
+        )}
+      </Modal>
     </Modal>
   );
 };
@@ -249,7 +273,7 @@ const NewReservation: React.FC<{ open: boolean; onClose: () => void; onCreated: 
   const toast = useToast();
   const services = useAsync(() => api<{ services: Service[] }>('/admin/services').then((r) => r.services.filter((s) => s.booking_mode !== 'quote')), []);
   const engineers = useEngineers();
-  const [f, setF] = useState({ service_id: '', hours: '1', tracks: '1', nom: '', telephone: '', email: '', message: '', engineer_id: '', montant_total: '' });
+  const [f, setF] = useState({ service_id: '', hours: '1', tracks: '1', nom: '', telephone: '', email: '', message: '', engineer_id: '', montant_total: '', payment_received: 'none', amount_received: '' });
   const [withMastering, setWithMastering] = useState(false);
   const [date, setDate] = useState(studioToday());
   const [start, setStart] = useState<string | null>(null);
@@ -267,8 +291,8 @@ const NewReservation: React.FC<{ open: boolean; onClose: () => void; onCreated: 
   const submit = async () => {
     setBusy(true); setError(null);
     try {
-      const r = await api<{ reservation: Reservation }>('/admin/reservations', { method: 'POST', body: { ...f, start, with_mastering: service?.slug === 'mixage' && withMastering, montant_total: f.montant_total === '' ? undefined : Number(f.montant_total) } });
-      toast('Réservation créée'); onCreated(r.reservation);
+      const r = await api<{ reservation: Reservation }>('/admin/reservations', { method: 'POST', body: { ...f, start, with_mastering: service?.slug === 'mixage' && withMastering, montant_total: f.montant_total === '' ? undefined : Number(f.montant_total), amount_received: f.amount_received === '' ? undefined : Number(f.amount_received) } });
+      toast(r.reservation.statut === 'en_attente' ? 'Réservation créée, en attente de paiement (créneau non bloqué)' : 'Réservation créée et validée'); onCreated(r.reservation);
     } catch (e: any) { setError(e.message); } finally { setBusy(false); }
   };
   const masteringSvc = services.data?.find((x) => x.slug === 'mastering');
@@ -298,12 +322,26 @@ const NewReservation: React.FC<{ open: boolean; onClose: () => void; onCreated: 
         {service?.booking_mode === 'per_track' && <p className="text-xs text-bone-600">Commande payée par étapes : l’acompte est à encaisser depuis la fiche de la commande.</p>}
         {service?.booking_mode === 'slot' && (
           <div>
-            <Field label="Date"><Input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></Field>
+            <Field label="Date"><Input type="date" min={studioToday()} value={date} onChange={(e) => setDate(e.target.value && e.target.value < studioToday() ? studioToday() : e.target.value)} /></Field>
             <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-5">
               {slots === null ? <Spinner className="col-span-full py-4" /> : slots.length === 0 ? <p className="col-span-full text-sm text-bone-400">Studio fermé ce jour-là.</p> : slots.map((s) => (
                 <button key={s.start} type="button" disabled={!s.available} onClick={() => setStart(s.start)}
                   className={cx('h-10 rounded-lg border text-xs font-semibold', start === s.start ? 'border-ember bg-ember/15' : s.available ? 'border-ink-600 hover:border-ember/60' : 'border-ink-700 text-bone-600 line-through')}>{s.label}</button>
               ))}
+            </div>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              <Field label="Paiement déjà reçu" hint={f.payment_received === 'none' ? 'Sans paiement, la réservation reste en attente et le créneau n’est pas bloqué' : 'La réservation sera validée et le créneau bloqué'}>
+                <Select value={f.payment_received} onChange={(e) => setF({ ...f, payment_received: e.target.value })}>
+                  <option value="none">Aucun : en attente de paiement</option>
+                  <option value="deposit">Acompte reçu</option>
+                  <option value="full">Paiement intégral reçu</option>
+                </Select>
+              </Field>
+              {f.payment_received === 'deposit' && (
+                <Field label="Montant de l’acompte (FCFA)" hint={service?.deposit_percent ? `Par défaut ${service.deposit_percent} % du total` : undefined}>
+                  <Input type="number" min={1} value={f.amount_received} onChange={(e) => setF({ ...f, amount_received: e.target.value })} />
+                </Field>
+              )}
             </div>
           </div>
         )}
