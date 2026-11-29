@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Banknote, CalendarClock, Plus, Search, UserCheck, XCircle, Play, CheckCheck, History, MessageCircle, Phone, Mail, Save, Filter, FileText } from 'lucide-react';
+import { Banknote, CalendarClock, Plus, Search, UserCheck, XCircle, Play, CheckCheck, History, MessageCircle, Phone, Mail, Save, Filter, FileText, Trash2 } from 'lucide-react';
 import { api } from '../../lib/api';
 import { useAsync, useDebounced, useDocumentTitle } from '../../lib/hooks';
 import { cx, fAgo, fDate, fDateShort, fRange, fcfa, phoneDisplay, studioToday } from '../../lib/format';
@@ -50,6 +50,7 @@ export const ReservationDetail: React.FC<{ id: string | null; onClose: () => voi
   const engineers = useEngineers();
   const [tab, setTab] = useState('details');
   const [cancelOpen, setCancelOpen] = useState(false);
+  const [delOpen, setDelOpen] = useState(false);
   const [reason, setReason] = useState('');
   const [cashOpen, setCashOpen] = useState(false);
   const [declareOpen, setDeclareOpen] = useState(false);
@@ -167,7 +168,12 @@ export const ReservationDetail: React.FC<{ id: string | null; onClose: () => voi
                   {!order && r.statut === 'confirmee' && r.payment_status !== 'paye' && r.payment_status !== 'en_attente_validation' && <Button size="sm" variant="subtle" icon={<Banknote className="h-4 w-4" />} onClick={() => setCashOpen(true)}>Encaisser en espèces</Button>}
                   {r.statut === 'confirmee' && r.session_status === 'autorisee' && <Button size="sm" variant="subtle" icon={<Play className="h-4 w-4" />} loading={busy === 'start'} onClick={() => run('start', () => api(`/admin/reservations/${r.id}/session-status`, { method: 'POST', body: { status: 'en_cours' } }), 'Session démarrée')}>Démarrer</Button>}
                   {r.statut === 'confirmee' && ['en_cours', 'autorisee'].includes(r.session_status) && <Button size="sm" variant="subtle" icon={<CheckCheck className="h-4 w-4" />} loading={busy === 'done'} onClick={() => run('done', () => api(`/admin/reservations/${r.id}/session-status`, { method: 'POST', body: { status: 'terminee' } }), 'Session terminée')}>Terminer</Button>}
-                  <Button size="sm" variant="danger" icon={<XCircle className="h-4 w-4" />} onClick={() => setCancelOpen(true)}>Annuler</Button>
+                  {r.statut !== 'en_attente' && <Button size="sm" variant="danger" icon={<XCircle className="h-4 w-4" />} onClick={() => setCancelOpen(true)}>Annuler</Button>}
+                </div>
+              )}
+              {['en_attente', 'expiree', 'annulee'].includes(r.statut) && !((r.montant_paye || 0) > 0) && (
+                <div className="flex flex-wrap gap-2 border-t border-ink-600/70 pt-5">
+                  <Button size="sm" variant="danger" icon={<Trash2 className="h-4 w-4" />} onClick={() => setDelOpen(true)}>Supprimer la réservation</Button>
                 </div>
               )}
               {resched && (
@@ -240,6 +246,12 @@ export const ReservationDetail: React.FC<{ id: string | null; onClose: () => voi
         </div>
       )}
 
+      <Confirm open={delOpen} onClose={() => setDelOpen(false)} danger title="Supprimer la réservation" confirmLabel="Supprimer définitivement"
+        message="Cette réservation n’a jamais été payée : elle sera supprimée définitivement du système."
+        onConfirm={async () => {
+          try { await api(`/admin/reservations/${r!.id}`, { method: 'DELETE' }); toast('Réservation supprimée'); setDelOpen(false); onChanged?.(); onClose(); }
+          catch (e: any) { toast(e.message, 'error'); }
+        }} />
       <Confirm open={cancelOpen} onClose={() => setCancelOpen(false)} danger title="Annuler la réservation" confirmLabel="Annuler la réservation"
         message="Le créneau sera libéré. Le client, Jeuss et l’ingénieur affecté seront notifiés."
         onConfirm={async () => { if (await run('cancel', () => api(`/admin/reservations/${r!.id}/cancel`, { method: 'POST', body: { reason } }), 'Réservation annulée')) setCancelOpen(false); }}>

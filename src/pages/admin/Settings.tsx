@@ -136,10 +136,9 @@ export const AdminSettings: React.FC = () => {
             {field('booking_window_days', 'Réservable jusqu’à (jours à l’avance)', { type: 'number', min: 1 })}
             {field('min_lead_minutes', 'Délai minimum avant une session (minutes)', { type: 'number', min: 0 })}
             {field('reschedule_limit_minutes', 'Report en ligne possible jusqu’à (minutes avant)', { type: 'number', min: 0 }, 'Par défaut 120 min : au-delà, le report en ligne est bloqué')}
-            {field('hold_minutes', 'Délai accordé au client pour payer (minutes) — le créneau n’est attribué qu’au premier paiement confirmé', { type: 'number', min: 10 })}
           </div>
           <Toggle checked={s.respect_engineer_unavailability === '1'} onChange={(v) => setS({ ...s, respect_engineer_unavailability: v ? '1' : '0' })} label="Ne pas proposer de créneau quand tous les ingénieurs sont absents" />
-          <Button loading={busy === 'save'} icon={<Save className="h-4 w-4" />} onClick={() => save(['booking_window_days', 'min_lead_minutes', 'reschedule_limit_minutes', 'hold_minutes', 'respect_engineer_unavailability'])}>Enregistrer</Button>
+          <Button loading={busy === 'save'} icon={<Save className="h-4 w-4" />} onClick={() => save(['booking_window_days', 'min_lead_minutes', 'reschedule_limit_minutes', 'respect_engineer_unavailability'])}>Enregistrer</Button>
         </section>
       )}
 
