@@ -1,4 +1,4 @@
-// Onglet « Validations » : tous les paiements à vérifier (Orange Money, Wave sans API, espèces).
+// Onglet « Validations » : tous les paiements à vérifier (Wave sans API, espèces).
 // Un clic ouvre la réservation : « Paiement reçu » => le système valide ; « Paiement non reçu » => refusé.
 import React, { useState } from 'react';
 import { CheckCircle2, RefreshCw } from 'lucide-react';
@@ -19,13 +19,12 @@ interface ValidationItem {
   end_at: string | null;
   amount: number;
   montant_total: number;
-  method: 'wave' | 'orange_money' | 'especes' | 'studio';
+  method: 'wave' | 'especes' | 'studio';
   created_at: string;
 }
 
 const METHOD: Record<ValidationItem['method'], { label: string; cls: string }> = {
   wave: { label: 'Wave', cls: 'bg-[#1DC8F2]/15 text-[#7FE3FA] border-[#1DC8F2]/40' },
-  orange_money: { label: 'Orange Money', cls: 'bg-[#FF7900]/15 text-[#FFB066] border-[#FF7900]/40' },
   especes: { label: 'Espèces', cls: 'bg-sage/15 text-[#B9DCC9] border-sage/40' },
   studio: { label: 'Saisie studio', cls: 'bg-ink-700 text-bone-300 border-ink-600' }
 };
@@ -40,7 +39,7 @@ export const AdminValidations: React.FC = () => {
   return (
     <div className="space-y-6">
       <PageHeader eyebrow="Paiements" title="Validations"
-        subtitle="Paiements à vérifier. Ouvrez une ligne, vérifiez la réception sur Wave Business ou Orange Money, puis approuvez (le système valide) ou refusez."
+        subtitle="Paiements à vérifier. Ouvrez une ligne, vérifiez la réception sur Wave Business, puis approuvez (le système valide) ou refusez."
         actions={<Button variant="subtle" size="sm" onClick={reload} icon={<RefreshCw className="h-4 w-4" />}>Actualiser</Button>} />
 
       {loading && <Spinner />}

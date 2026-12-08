@@ -108,7 +108,7 @@ export const ReservationDetail: React.FC<{ id: string | null; onClose: () => voi
             <div className="flex flex-col gap-3 rounded-2xl border border-amberish/30 bg-amberish/10 p-4 sm:flex-row sm:items-center sm:justify-between">
               <p className="text-sm text-bone-200"><Banknote className="mr-2 inline h-4 w-4 text-amberish" />
                 {r.statut === 'expiree' ? 'Délai de paiement dépassé. ' : 'En attente de paiement. '}
-                Vérifiez dans Wave Business ou Orange Money si l’argent est arrivé. Rien n’est réservé tant que le paiement n’est pas validé.
+                Vérifiez dans Wave Business si l’argent est arrivé. Rien n’est réservé tant que le paiement n’est pas validé.
               </p>
               <div className="flex shrink-0 gap-2">
                 <Button size="sm" onClick={() => { setDeclareAmount(String(order?.milestones[0]?.amount || r.montant_total)); setDeclareOpen(true); }}>Paiement reçu</Button>
@@ -123,7 +123,7 @@ export const ReservationDetail: React.FC<{ id: string | null; onClose: () => voi
           {(r.payment_status === 'en_attente_validation' || order?.milestones.some((m) => m.status === 'en_attente_validation')) && (
             <div className="flex flex-col gap-3 rounded-2xl border border-sky-400/30 bg-sky-400/10 p-4 sm:flex-row sm:items-center sm:justify-between">
               <p className="text-sm text-bone-200"><Banknote className="mr-2 inline h-4 w-4 text-sky-300" />
-                Le client annonce un paiement {order ? 'pour l’étape en cours' : <>de <strong>{fcfa(r.solde)}</strong></>} (Orange Money, Wave ou espèces). Vérifiez la réception.
+                Le client annonce un paiement {order ? 'pour l’étape en cours' : <>de <strong>{fcfa(r.solde)}</strong></>} (Wave ou espèces). Vérifiez la réception.
               </p>
               <div className="flex shrink-0 gap-2">
                 {!order && <Button size="sm" onClick={() => setCashOpen(true)}>Paiement reçu</Button>}
@@ -284,7 +284,7 @@ export const ReservationDetail: React.FC<{ id: string | null; onClose: () => voi
             Valider la réservation</Button></>}>
         {r && (
           <div className="space-y-4">
-            <p className="text-sm text-bone-300">Indiquez le montant reçu (espèces, Wave, Orange Money…). Le système valide alors la réservation et bloque le créneau, s’il n’a pas déjà été payé par un autre client.</p>
+            <p className="text-sm text-bone-300">Indiquez le montant reçu (espèces, Wave…). Le système valide alors la réservation et bloque le créneau, s’il n’a pas déjà été payé par un autre client.</p>
             <div className="flex flex-wrap gap-2">
               <Button size="sm" variant={declareAmount === String(r.montant_total) ? 'primary' : 'subtle'} onClick={() => setDeclareAmount(String(r.montant_total))}>Paiement intégral ({fcfa(r.montant_total)})</Button>
               <Button size="sm" variant={declareAmount === String(Math.ceil((r.montant_total || 0) / 2)) ? 'primary' : 'subtle'} onClick={() => setDeclareAmount(String(Math.ceil((r.montant_total || 0) / 2)))}>Acompte 50 % ({fcfa(Math.ceil((r.montant_total || 0) / 2))})</Button>

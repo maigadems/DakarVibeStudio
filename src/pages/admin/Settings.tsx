@@ -190,8 +190,7 @@ export const AdminSettings: React.FC = () => {
             {field('wave_api_key', 'Clé API Wave (Checkout)', { type: 'password', autoComplete: 'off' }, 'Laissez les points pour conserver la clé enregistrée')}
             {field('wave_webhook_secret', 'Secret du webhook Wave (facultatif)', { type: 'password', autoComplete: 'off' })}
             {field('wave_payment_url', 'Lien marchand Wave (secours sans clé API)', { type: 'url' }, 'Ex. https://pay.wave.com/m/M_sn_…/c/sn/')}
-            {field('orange_money_number', 'Numéro Orange Money qui reçoit les paiements', { type: 'tel' }, 'Vide = +221 77 860 04 82 (Charles Mbaye Diagne). Paiements Orange Money validés à la main dans « Validations ».')}
-            <Button loading={busy === 'save'} icon={<Save className="h-4 w-4" />} onClick={() => save(['wave_api_key', 'wave_webhook_secret', 'wave_payment_url', 'orange_money_number'])}>Enregistrer</Button>
+            <Button loading={busy === 'save'} icon={<Save className="h-4 w-4" />} onClick={() => save(['wave_api_key', 'wave_webhook_secret', 'wave_payment_url'])}>Enregistrer</Button>
           </section>
           <div className="grid gap-3 sm:grid-cols-2">
             <Status ok={i.smtp} label="E-mails (mot de passe oublié)" help="SMTP_HOST / SMTP_USER / SMTP_PASSWORD manquants" />

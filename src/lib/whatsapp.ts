@@ -26,7 +26,7 @@ export const clientMessages = (r: Reservation, opts: { origin: string; mapsUrl?:
     list.push({ id: 'confirm', label: 'Confirmation', text: `Bonjour ${firstName(r)}, votre commande « ${r.service_name} » chez ${studio} est bien enregistrée. Nous vous tenons informé(e) à chaque étape.` });
   }
   if (payUrl && (r.solde || 0) > 0 && r.statut !== 'annulee') {
-    list.push({ id: 'pay', label: 'Lien de paiement', text: `Bonjour ${firstName(r)}, voici le lien pour régler ${fcfa(r.solde)} pour « ${r.service_name} » (Wave, Orange Money, carte) :\n${payUrl}` });
+    list.push({ id: 'pay', label: 'Lien de paiement', text: `Bonjour ${firstName(r)}, voici le lien pour régler ${fcfa(r.solde)} pour « ${r.service_name} » (Wave) :\n${payUrl}` });
   }
   return list;
 };
