@@ -34,6 +34,7 @@ const AccountReservations = lazyNamed(() => import('./pages/account/Account'), '
 const AdminCalendar = lazyNamed(() => import('./pages/admin/Overview'), 'AdminCalendar');
 const AdminDashboard = lazyNamed(() => import('./pages/admin/Overview'), 'AdminDashboard');
 const AdminPayments = lazyNamed(() => import('./pages/admin/Overview'), 'AdminPayments');
+const AdminValidations = lazyNamed(() => import('./pages/admin/Validations'), 'AdminValidations');
 const AdminReservations = lazyNamed(() => import('./pages/admin/Reservations'), 'AdminReservations');
 const AdminOrders = lazyNamed(() => import('./pages/admin/Orders'), 'AdminOrders');
 const AdminProductions = lazyNamed(() => import('./pages/admin/Productions'), 'AdminProductions');
@@ -121,6 +122,7 @@ const App: React.FC = () => {
       <Route path="admin" element={<StaffLogin />} />
       <Route path="admin" element={<RequireRole roles={['admin', 'super_admin']} loginPath="/admin"><StaffLayout kind="admin" /></RequireRole>}>
         <Route path="dashboard" element={<AdminDashboard />} />
+        <Route path="validations" element={<AdminValidations />} />
         <Route path="reservations" element={<AdminReservations />} />
         <Route path="commandes" element={<AdminOrders />} />
         <Route path="calendrier" element={<AdminCalendar />} />

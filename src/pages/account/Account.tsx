@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate, useSearchParams } from 'react-router-dom';
-import { CalendarClock, CalendarPlus, CreditCard, FileText, Banknote, LayoutDashboard, ListMusic, LogOut, UserRound, Clock, CheckCircle2, ArrowRight, RotateCcw } from 'lucide-react';
+import { CalendarClock, CalendarPlus, CreditCard, FileText, Banknote, LayoutDashboard, ListMusic, LogOut, UserRound, Clock, CheckCircle2, ArrowRight, RotateCcw, Smartphone } from 'lucide-react';
 import { api } from '../../lib/api';
 import { useAsync, useDocumentTitle } from '../../lib/hooks';
 import { cx, fDate, fDateShort, fRange, fTime, fcfa, phoneDisplay, studioNow } from '../../lib/format';
@@ -17,6 +17,7 @@ import { ForcePasswordChange } from '../../components/Guards';
 import { AppPrompts, PushToggle } from '../../components/AppPrompts';
 import { Directions } from '../../components/Directions';
 import { PasswordInput } from '../auth/AuthPages';
+import { followPayment, OrangeMoneyModal, type PaymentMethod, type PaymentResult } from '../../components/PaymentMethod';
 
 // ------------------------------------------------------------------ Mise en page
 export const AccountLayout: React.FC = () => {
@@ -161,10 +162,13 @@ const ReservationCard: React.FC<{ r: Reservation; onReschedule: () => void; onCh
   const toast = useToast();
   const [busy, setBusy] = useState<string | null>(null);
   const [confirmCash, setConfirmCash] = useState(false);
-  const pay = async (path: string) => {
-    setBusy(path);
-    try { window.location.href = (await api<{ redirectUrl: string }>(`/client/reservations/${r.id}/${path}`, { method: 'POST' })).redirectUrl; }
-    catch (e: any) { toast(e.message, 'error'); setBusy(null); }
+  const [omInfo, setOmInfo] = useState<PaymentResult | null>(null);
+  const pay = async (path: string, method: PaymentMethod = 'wave') => {
+    setBusy(method === 'orange_money' ? `${path}-om` : path);
+    try {
+      const res = await api<PaymentResult>(`/client/reservations/${r.id}/${path}`, { method: 'POST', body: { payment_method: method } });
+      followPayment(res, (info) => { setOmInfo(info); setBusy(null); });
+    } catch (e: any) { toast(e.message, 'error'); setBusy(null); }
   };
   const order = r.order && r.order.milestones.length ? r.order : null;
   const due = order?.milestones.find((m) => m.id === order.current_id) || null;
@@ -209,7 +213,8 @@ const ReservationCard: React.FC<{ r: Reservation; onReschedule: () => void; onCh
         <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-ink-600/70 pt-4">
           {r.can_resume_payment && <Button size="sm" loading={busy === 'resume-payment'} onClick={() => pay('resume-payment')} icon={<CreditCard className="h-4 w-4" />}>Finaliser le paiement</Button>}
           {r.can_reschedule && <Button size="sm" variant="outline" onClick={onReschedule} icon={<CalendarClock className="h-4 w-4" />}>Reporter</Button>}
-          {r.can_pay_balance && <Button size="sm" variant={due ? 'primary' : 'subtle'} loading={busy === 'pay-balance'} onClick={() => pay('pay-balance')} icon={<CreditCard className="h-4 w-4" />}>{due ? `Payer « ${due.label} » · ${fcfa(due.amount)}` : 'Régler le solde'}</Button>}
+          {r.can_pay_balance && <Button size="sm" variant={due ? 'primary' : 'subtle'} loading={busy === 'pay-balance'} onClick={() => pay('pay-balance')} icon={<CreditCard className="h-4 w-4" />}>{due ? `Payer « ${due.label} » · ${fcfa(due.amount)} (Wave)` : 'Régler le solde (Wave)'}</Button>}
+          {r.can_pay_balance && <Button size="sm" variant="outline" loading={busy === 'pay-balance-om'} onClick={() => pay('pay-balance', 'orange_money')} icon={<Smartphone className="h-4 w-4" />}>Orange Money</Button>}
           {r.can_pay_balance && <Button size="sm" variant="ghost" onClick={() => setConfirmCash(true)} icon={<Banknote className="h-4 w-4" />}>Payer en espèces</Button>}
           {r.invoice_id && <DownloadInvoiceButton scope="client" id={r.invoice_id} number={String(r.invoice_id)} variant="ghost" label="Facture" />}
           {lateRule && <p className="text-xs text-bone-600">Report en ligne impossible à moins de {Math.round((r.reschedule_limit_minutes || 120) / 60)} h : contactez le studio.</p>}
@@ -226,6 +231,8 @@ const ReservationCard: React.FC<{ r: Reservation; onReschedule: () => void; onCh
       )}
       {r.statut === 'annulee' && r.cancel_reason && <p className="mt-4 text-xs text-bone-600">Motif : {r.cancel_reason}</p>}
 
+      <OrangeMoneyModal info={omInfo} onClose={() => { setOmInfo(null); onChanged(); }} />
+      {r.statut === 'en_attente' && <Alert tone="warning" className="mt-4">Paiement en cours de vérification par le studio : la réservation sera confirmée dès réception. Sans paiement reçu, elle n’est pas validée.</Alert>}
       <Confirm open={confirmCash} onClose={() => setConfirmCash(false)} title="Payer en espèces"
         message={<>Vous réglerez <strong>{fcfa(dueAmount)}</strong> au studio{due ? <> (« {due.label} »)</> : null}. L’équipe validera la réception{due ? '' : ' avant le début de la session'}.</>}
         confirmLabel="Confirmer" onConfirm={async () => {

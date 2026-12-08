@@ -93,7 +93,7 @@ export const AdminAvailability: React.FC = () => {
 // ------------------------------------------------------------------ Paramètres
 interface SettingsData {
   settings: Record<string, string>;
-  integrations: { whatsapp: boolean; whatsappWebhook: boolean; paytech: boolean; smtp: boolean; google: boolean; push?: boolean; templates: Record<string, string> };
+  integrations: { wave?: boolean; whatsapp: boolean; whatsappWebhook: boolean; paytech: boolean; smtp: boolean; google: boolean; push?: boolean; templates: Record<string, string> };
 }
 
 const Status: React.FC<{ ok: boolean; label: string; help: string }> = ({ ok, label, help }) => (
@@ -180,8 +180,20 @@ export const AdminSettings: React.FC = () => {
       {tab === 'integrations' && (
         <div className="space-y-4">
           <p className="text-sm text-bone-400">État des services connectés. Les messages WhatsApp sont envoyés à la main depuis chaque réservation (bouton WhatsApp).</p>
+          <section className="card space-y-4 p-5 sm:p-6">
+            <h2 className="text-lg font-semibold">Paiement Wave Business</h2>
+            <Status ok={!!i.wave} label="Validation automatique Wave" help="Clé API Wave non saisie : les paiements doivent être validés à la main (« Paiement reçu »)" />
+            <p className="text-sm text-bone-400">
+              Avec la clé API, une réservation n’est validée que si Wave confirme la réception de l’argent ; sinon rien n’est réservé.
+              Clé à créer dans Wave Business › Développeurs (API Checkout). Webhook à déclarer chez Wave : <code className="text-bone-200">https://VOTRE-API/webhooks/wave</code>
+            </p>
+            {field('wave_api_key', 'Clé API Wave (Checkout)', { type: 'password', autoComplete: 'off' }, 'Laissez les points pour conserver la clé enregistrée')}
+            {field('wave_webhook_secret', 'Secret du webhook Wave (facultatif)', { type: 'password', autoComplete: 'off' })}
+            {field('wave_payment_url', 'Lien marchand Wave (secours sans clé API)', { type: 'url' }, 'Ex. https://pay.wave.com/m/M_sn_…/c/sn/')}
+            {field('orange_money_number', 'Numéro Orange Money qui reçoit les paiements', { type: 'tel' }, 'Vide = +221 77 860 04 82 (Charles Mbaye Diagne). Paiements Orange Money validés à la main dans « Validations ».')}
+            <Button loading={busy === 'save'} icon={<Save className="h-4 w-4" />} onClick={() => save(['wave_api_key', 'wave_webhook_secret', 'wave_payment_url', 'orange_money_number'])}>Enregistrer</Button>
+          </section>
           <div className="grid gap-3 sm:grid-cols-2">
-            <Status ok={i.paytech} label="PayTech (paiement en ligne)" help="PAYTECH_API_KEY / PAYTECH_API_SECRET manquants" />
             <Status ok={i.smtp} label="E-mails (mot de passe oublié)" help="SMTP_HOST / SMTP_USER / SMTP_PASSWORD manquants" />
             <Status ok={i.google} label="Connexion Google" help="GOOGLE_CLIENT_ID manquant" />
             <Status ok={!!i.push} label="Notifications push (téléphones)" help="Clés créées automatiquement au démarrage du serveur" />

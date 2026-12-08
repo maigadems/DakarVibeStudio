@@ -104,17 +104,34 @@ export const ReservationDetail: React.FC<{ id: string | null; onClose: () => voi
           </div>
 
           {r.statut === 'a_traiter' && <Alert tone="warning">Paiement reçu alors que le créneau avait déjà été payé par un autre client (ou était passé) : proposez un autre créneau (bouton « Reporter ») puis confirmez, ou procédez à un remboursement.</Alert>}
-          {!order && r.statut === 'en_attente' && (
+          {(r.statut === 'en_attente' || r.statut === 'expiree') && (r.montant_total || 0) > 0 && (
             <div className="flex flex-col gap-3 rounded-2xl border border-amberish/30 bg-amberish/10 p-4 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-sm text-bone-200"><Banknote className="mr-2 inline h-4 w-4 text-amberish" />En attente de paiement : le créneau n’est pas bloqué. Il sera attribué au premier client qui paie (acompte ou total).</p>
-              <Button size="sm" onClick={() => { setDeclareAmount(String(r.montant_total)); setDeclareOpen(true); }}>Paiement reçu</Button>
+              <p className="text-sm text-bone-200"><Banknote className="mr-2 inline h-4 w-4 text-amberish" />
+                {r.statut === 'expiree' ? 'Délai de paiement dépassé. ' : 'En attente de paiement. '}
+                Vérifiez dans Wave Business ou Orange Money si l’argent est arrivé. Rien n’est réservé tant que le paiement n’est pas validé.
+              </p>
+              <div className="flex shrink-0 gap-2">
+                <Button size="sm" onClick={() => { setDeclareAmount(String(order?.milestones[0]?.amount || r.montant_total)); setDeclareOpen(true); }}>Paiement reçu</Button>
+                <Button size="sm" variant="outline" loading={busy === 'not_received'}
+                  onClick={() => { if (window.confirm('Confirmer que le paiement n’a PAS été reçu ? La réservation sera annulée, le créneau libéré et le client prévenu.')) run('not_received', () => api(`/admin/reservations/${r.id}/payment-not-received`, { method: 'POST' }), 'Réservation close : paiement non reçu'); }}>
+                  Paiement non reçu
+                </Button>
+              </div>
             </div>
           )}
           {order && <OrderPanel reservation={r} order={order} onChanged={() => { reload(); onChanged?.(); }} />}
-          {!order && r.payment_status === 'en_attente_validation' && (
+          {(r.payment_status === 'en_attente_validation' || order?.milestones.some((m) => m.status === 'en_attente_validation')) && (
             <div className="flex flex-col gap-3 rounded-2xl border border-sky-400/30 bg-sky-400/10 p-4 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-sm text-bone-200"><Banknote className="mr-2 inline h-4 w-4 text-sky-300" />Le client souhaite payer <strong>{fcfa(r.solde)}</strong> en espèces.</p>
-              <Button size="sm" onClick={() => setCashOpen(true)}>Confirmer la réception</Button>
+              <p className="text-sm text-bone-200"><Banknote className="mr-2 inline h-4 w-4 text-sky-300" />
+                Le client annonce un paiement {order ? 'pour l’étape en cours' : <>de <strong>{fcfa(r.solde)}</strong></>} (Orange Money, Wave ou espèces). Vérifiez la réception.
+              </p>
+              <div className="flex shrink-0 gap-2">
+                {!order && <Button size="sm" onClick={() => setCashOpen(true)}>Paiement reçu</Button>}
+                <Button size="sm" variant="outline" loading={busy === 'reject'}
+                  onClick={() => { if (window.confirm('Refuser ce paiement (non reçu) ? Le client sera prévenu et pourra repayer.')) run('reject', () => api(`/admin/reservations/${r.id}/reject-payment`, { method: 'POST' }), 'Paiement refusé : le client est prévenu'); }}>
+                  Paiement non reçu
+                </Button>
+              </div>
             </div>
           )}
 

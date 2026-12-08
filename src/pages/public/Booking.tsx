@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowRight, Check, Lock, Minus, Plus, ShieldCheck, CalendarDays } from 'lucide-react';
 import { api } from '../../lib/api';
 import { useAsync, useDocumentTitle } from '../../lib/hooks';
@@ -9,6 +9,7 @@ import { useAuth } from '../../context/AuthContext';
 import { HourCalendar } from '../../components/HourCalendar';
 import { Alert, Button, Field, Input, Spinner, Textarea, ErrorState } from '../../components/ui';
 import { priceLabel, serviceIcon } from '../../components/site/Sections';
+import { followPayment, OrangeMoneyModal, PaymentMethodPicker, type PaymentMethod, type PaymentResult } from '../../components/PaymentMethod';
 
 const Step: React.FC<{ n: number; title: string; done?: boolean; children: React.ReactNode; aside?: React.ReactNode }> = ({ n, title, done, children, aside }) => (
   <section className="card p-5 sm:p-7">
@@ -27,6 +28,7 @@ const Booking: React.FC = () => {
   useDocumentTitle('Réserver');
   const { user } = useAuth();
   const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
   const { data, loading, error, reload } = useAsync(() => api<{ services: Service[] }>('/public/services', { auth: false }), []);
   const services = (data?.services || []).filter((s) => s.booking_mode !== 'quote');
 
@@ -48,6 +50,8 @@ const Booking: React.FC = () => {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
+  const [payMethod, setPayMethod] = useState<PaymentMethod>('wave');
+  const [omInfo, setOmInfo] = useState<PaymentResult | null>(null);
 
   useEffect(() => { if (user?.phone && !phone) setPhone(phoneDisplay(user.phone)); }, [user]); // eslint-disable-line react-hooks/exhaustive-deps
   const endLabel = start ? `${start.slice(11, 13)}h00 – ${String((Number(start.slice(11, 13)) + hours) % 24).padStart(2, '0')}h00` : null;
@@ -80,11 +84,11 @@ const Booking: React.FC = () => {
     setSubmitError(null);
     setBusy(true);
     try {
-      const r = await api<{ redirectUrl: string }>('/client/reservations', {
+      const r = await api<PaymentResult>('/client/reservations', {
         method: 'POST',
-        body: { service_id: service.id, start, hours, tracks, message, phone, payment_option: deposit ? 'deposit' : 'full', with_mastering: withMastering }
+        body: { service_id: service.id, start, hours, tracks, message, phone, payment_option: deposit ? 'deposit' : 'full', with_mastering: withMastering, payment_method: payMethod }
       });
-      window.location.href = r.redirectUrl; // page de paiement PayTech
+      followPayment(r, (info) => { setOmInfo(info); setBusy(false); }); // Wave : redirection ; Orange Money : instructions
     } catch (e: any) {
       setSubmitError(e.message);
       if (e.code === 'SLOT_TAKEN' || e.code === 'SLOT_UNAVAILABLE') { update({ start: null }); setReloadKey((k) => k + 1); }
@@ -94,6 +98,7 @@ const Booking: React.FC = () => {
 
   return (
     <div className="pb-24 pt-28 sm:pt-36">
+      <OrangeMoneyModal info={omInfo} onClose={() => { setOmInfo(null); navigate('/mon-espace/reservations'); }} />
       <div className="container-x">
         <p className="eyebrow">Réservation</p>
         <h1 className="mt-4 text-4xl font-semibold sm:text-5xl">{isOrder ? <>Passez votre <span className="serif-accent text-gradient">commande.</span></> : <>Réservez votre <span className="serif-accent text-gradient">session.</span></>}</h1>
@@ -235,10 +240,11 @@ const Booking: React.FC = () => {
                 </dl>
                 <div className="space-y-3 p-6 pt-0">
                   {submitError && <Alert>{submitError}</Alert>}
+                  <PaymentMethodPicker value={payMethod} onChange={setPayMethod} />
                   <Button size="lg" className="w-full" disabled={!ready || !user || !phone} loading={busy} onClick={submit} icon={!busy ? <ArrowRight className="h-4 w-4" /> : undefined}>
-                    Confirmer et payer
+                    {payMethod === 'orange_money' ? 'Confirmer et payer par Orange Money' : 'Confirmer et payer par Wave'}
                   </Button>
-                  <p className="flex items-center justify-center gap-2 text-xs text-bone-600"><ShieldCheck className="h-3.5 w-3.5" />Paiement sécurisé PayTech</p>
+                  <p className="flex items-center justify-center gap-2 text-xs text-bone-600"><ShieldCheck className="h-3.5 w-3.5" />Réservation validée uniquement après réception du paiement</p>
                   {service?.booking_mode === 'slot' && <p className="flex items-start gap-2 text-xs text-bone-600"><CalendarDays className="mt-0.5 h-3.5 w-3.5 shrink-0" />Report gratuit en ligne jusqu’à 2 h avant la session.</p>}
                 </div>
               </div>

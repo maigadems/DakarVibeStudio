@@ -170,7 +170,7 @@ export const Footer: React.FC = () => {
         </div>
         <div className="mt-16 flex flex-col gap-3 border-t border-ink-600/60 pt-6 text-xs text-bone-600 sm:flex-row sm:items-center sm:justify-between">
           <p>© {new Date().getFullYear()} {settings.studio_name}. Tous droits réservés.</p>
-          <p>Paiement sécurisé PayTech · Wave · Orange Money · Carte</p>
+          <p>Paiement sécurisé par Wave</p>
         </div>
       </div>
     </footer>

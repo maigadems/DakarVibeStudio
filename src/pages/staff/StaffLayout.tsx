@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
-  Bell, CalendarDays, CreditCard, FileText, Package, Music2, Disc3, Images, LayoutDashboard, ListChecks, LogOut, Menu, Mic2, Settings, Users, UserCog, X, Headphones, ExternalLink, CalendarOff, ShieldCheck
+  Bell, CalendarDays, CreditCard, FileText, Package, Music2, Disc3, Images, LayoutDashboard, ListChecks, LogOut, Menu, Mic2, Settings, Users, UserCog, X, Headphones, ExternalLink, CalendarOff, ShieldCheck, BadgeCheck
 } from 'lucide-react';
 import { api } from '../../lib/api';
 import { cx, fAgo } from '../../lib/format';
@@ -19,6 +19,7 @@ type NavItem = { to: string; label: string; icon: React.ComponentType<{ classNam
 
 const ADMIN_NAV: NavItem[] = [
   { to: '/admin/dashboard', label: 'Tableau de bord', icon: LayoutDashboard },
+  { to: '/admin/validations', label: 'Validations', icon: BadgeCheck },
   { to: '/admin/reservations', label: 'Réservations', icon: ListChecks },
   { to: '/admin/commandes', label: 'Commandes', icon: Package },
   { to: '/admin/calendrier', label: 'Calendrier', icon: CalendarDays },

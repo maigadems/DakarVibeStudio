@@ -52,7 +52,7 @@ const waLink = (phone: string | null | undefined, text: string) => {
   return d ? `https://wa.me/${d}?text=${encodeURIComponent(text)}` : null;
 };
 
-// ------------------------------------------------------------------ Retour PayTech
+// ------------------------------------------------------------------ Retour de paiement (Wave)
 export const PaymentReturn: React.FC = () => {
   useDocumentTitle('Paiement');
   const [params] = useSearchParams();
@@ -107,7 +107,7 @@ export const PaymentReturn: React.FC = () => {
           {!!res.solde && confirmed && <p className="pt-2 text-sm text-bone-400">Reste à régler avant la session : <strong className="text-bone">{fcfa(res.solde)}</strong></p>}
         </div>
       ) : (
-        <p className="mt-3 text-bone-400">Votre réservation sera confirmée dès la validation du paiement par PayTech. Elle apparaîtra dans votre espace client.</p>
+        <p className="mt-3 text-bone-400">Votre réservation sera confirmée dès la confirmation du paiement par Wave. Elle apparaîtra dans votre espace client.</p>
       )}
       {res?.invoice_id && confirmed && (
         <div className="mt-6 flex flex-col items-center gap-2 rounded-2xl border border-ink-600 bg-ink-900 p-4">
@@ -119,7 +119,7 @@ export const PaymentReturn: React.FC = () => {
           </div>
         </div>
       )}
-      {res && !confirmed && tries >= 10 && <Alert tone="warning" className="mt-5 text-left">La confirmation de PayTech prend plus de temps que prévu. Elle apparaîtra dans votre espace dès réception.</Alert>}
+      {res && !confirmed && tries >= 10 && <Alert tone="warning" className="mt-5 text-left">La confirmation de Wave prend plus de temps que prévu. Elle apparaîtra dans votre espace dès réception.</Alert>}
       {(() => {
         const url = waLink(settings.contact_phone, buildWhatsAppMessage(res, params.get('ref')));
         return url ? (
