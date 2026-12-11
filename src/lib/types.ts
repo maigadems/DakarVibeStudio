@@ -106,6 +106,7 @@ export interface Reservation {
   can_reschedule?: boolean;
   can_pay_balance?: boolean;
   can_resume_payment?: boolean;
+  can_confirm_payment?: boolean;
   reschedule_limit_minutes?: number;
   autorisee_a_commencer?: boolean;
   production_status?: string | null;

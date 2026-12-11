@@ -17,7 +17,7 @@ import { ForcePasswordChange } from '../../components/Guards';
 import { AppPrompts, PushToggle } from '../../components/AppPrompts';
 import { Directions } from '../../components/Directions';
 import { PasswordInput } from '../auth/AuthPages';
-import { followPayment, type PaymentResult } from '../../components/PaymentMethod';
+import { followPayment, openPaymentTab, type PaymentResult } from '../../components/PaymentMethod';
 
 // ------------------------------------------------------------------ Mise en page
 export const AccountLayout: React.FC = () => {
@@ -164,10 +164,20 @@ const ReservationCard: React.FC<{ r: Reservation; onReschedule: () => void; onCh
   const [confirmCash, setConfirmCash] = useState(false);
   const pay = async (path: string) => {
     setBusy(path);
+    const tab = openPaymentTab();
     try {
       const res = await api<PaymentResult>(`/client/reservations/${r.id}/${path}`, { method: 'POST', body: { payment_method: 'wave' } });
-      if (!followPayment(res)) { setBusy(null); onChanged(); }
-    } catch (e: any) { toast(e.message, 'error'); setBusy(null); }
+      if (!followPayment(res, tab)) { setBusy(null); onChanged(); }
+    } catch (e: any) { tab?.close(); toast(e.message, 'error'); setBusy(null); }
+  };
+  const iPaid = async () => {
+    setBusy('confirm-payment');
+    try {
+      await api(`/client/reservations/${r.id}/confirm-payment`, { method: 'POST' });
+      toast('Merci ! Votre paiement est enregistré.');
+      onChanged();
+    } catch (e: any) { toast(e.message, 'error'); }
+    setBusy(null);
   };
   const order = r.order && r.order.milestones.length ? r.order : null;
   const due = order?.milestones.find((m) => m.id === order.current_id) || null;
@@ -208,9 +218,10 @@ const ReservationCard: React.FC<{ r: Reservation; onReschedule: () => void; onCh
 
       {/* Venir au studio : itinéraire Google Maps / Yango pour les sessions à venir */}
       {r.start_at && r.statut === 'confirmee' && !isPast(r) && <Directions compact className="mt-4" />}
-      {(r.can_reschedule || r.can_pay_balance || r.can_resume_payment || lateRule || r.invoice_id) && (
+      {(r.can_reschedule || r.can_pay_balance || r.can_resume_payment || r.can_confirm_payment || lateRule || r.invoice_id) && (
         <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-ink-600/70 pt-4">
-          {r.can_resume_payment && <Button size="sm" loading={busy === 'resume-payment'} onClick={() => pay('resume-payment')} icon={<CreditCard className="h-4 w-4" />}>Finaliser le paiement</Button>}
+          {r.can_confirm_payment && <Button size="sm" loading={busy === 'confirm-payment'} onClick={iPaid} icon={<CreditCard className="h-4 w-4" />}>J’ai payé</Button>}
+          {r.can_resume_payment && <Button size="sm" variant="outline" loading={busy === 'resume-payment'} onClick={() => pay('resume-payment')} icon={<CreditCard className="h-4 w-4" />}>Rouvrir Wave</Button>}
           {r.can_reschedule && <Button size="sm" variant="outline" onClick={onReschedule} icon={<CalendarClock className="h-4 w-4" />}>Reporter</Button>}
           {r.can_pay_balance && <Button size="sm" variant={due ? 'primary' : 'subtle'} loading={busy === 'pay-balance'} onClick={() => pay('pay-balance')} icon={<CreditCard className="h-4 w-4" />}>{due ? `Payer « ${due.label} » · ${fcfa(due.amount)} (Wave)` : 'Régler le solde (Wave)'}</Button>}
           {r.can_pay_balance && <Button size="sm" variant="ghost" onClick={() => setConfirmCash(true)} icon={<Banknote className="h-4 w-4" />}>Payer en espèces</Button>}
@@ -229,7 +240,7 @@ const ReservationCard: React.FC<{ r: Reservation; onReschedule: () => void; onCh
       )}
       {r.statut === 'annulee' && r.cancel_reason && <p className="mt-4 text-xs text-bone-600">Motif : {r.cancel_reason}</p>}
 
-      {r.statut === 'en_attente' && <Alert tone="warning" className="mt-4">Paiement en cours de vérification par le studio : la réservation sera confirmée dès réception. Sans paiement reçu, elle n’est pas validée.</Alert>}
+      {r.statut === 'en_attente' && <Alert tone="warning" className="mt-4">Votre créneau est réservé. Payez via Wave puis cliquez sur « J’ai payé » pour confirmer la réservation (vous pouvez le faire à tout moment depuis cet espace).</Alert>}
       <Confirm open={confirmCash} onClose={() => setConfirmCash(false)} title="Payer en espèces"
         message={<>Vous réglerez <strong>{fcfa(dueAmount)}</strong> au studio{due ? <> (« {due.label} »)</> : null}. L’équipe validera la réception{due ? '' : ' avant le début de la session'}.</>}
         confirmLabel="Confirmer" onConfirm={async () => {

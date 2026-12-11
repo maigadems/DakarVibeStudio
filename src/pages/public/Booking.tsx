@@ -9,7 +9,7 @@ import { useAuth } from '../../context/AuthContext';
 import { HourCalendar } from '../../components/HourCalendar';
 import { Alert, Button, Field, Input, Spinner, Textarea, ErrorState } from '../../components/ui';
 import { priceLabel, serviceIcon } from '../../components/site/Sections';
-import { followPayment, type PaymentResult } from '../../components/PaymentMethod';
+import { followPayment, openPaymentTab, type PaymentResult } from '../../components/PaymentMethod';
 
 const Step: React.FC<{ n: number; title: string; done?: boolean; children: React.ReactNode; aside?: React.ReactNode }> = ({ n, title, done, children, aside }) => (
   <section className="card p-5 sm:p-7">
@@ -81,13 +81,15 @@ const Booking: React.FC = () => {
     if (!service) return;
     setSubmitError(null);
     setBusy(true);
+    const tab = openPaymentTab();
     try {
       const r = await api<PaymentResult>('/client/reservations', {
         method: 'POST',
         body: { service_id: service.id, start, hours, tracks, message, phone, payment_option: deposit ? 'deposit' : 'full', with_mastering: withMastering, payment_method: 'wave' }
       });
-      if (!followPayment(r)) navigate('/mon-espace/reservations');
+      if (!followPayment(r, tab)) navigate('/mon-espace/reservations');
     } catch (e: any) {
+      tab?.close();
       setSubmitError(e.message);
       if (e.code === 'SLOT_TAKEN' || e.code === 'SLOT_UNAVAILABLE') { update({ start: null }); setReloadKey((k) => k + 1); }
       setBusy(false);
@@ -99,7 +101,7 @@ const Booking: React.FC = () => {
       <div className="container-x">
         <p className="eyebrow">Réservation</p>
         <h1 className="mt-4 text-4xl font-semibold sm:text-5xl">{isOrder ? <>Passez votre <span className="serif-accent text-gradient">commande.</span></> : <>Réservez votre <span className="serif-accent text-gradient">session.</span></>}</h1>
-        <p className="mt-3 max-w-xl text-bone-400">Créneaux mis à jour en temps réel. Le créneau est bloqué pour vous pendant le paiement.</p>
+        <p className="mt-3 max-w-xl text-bone-400">Créneaux mis à jour en temps réel. Le créneau est bloqué pour vous dès la validation ; une fois payé sur Wave, cliquez sur « J’ai payé » dans votre espace.</p>
 
         {loading && <Spinner label="Chargement des services…" />}
         {error && <div className="mt-10"><ErrorState message={error} onRetry={reload} /></div>}
