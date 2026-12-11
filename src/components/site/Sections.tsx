@@ -1,13 +1,14 @@
 // Blocs partagés du site public (cartes de service, équipements, productions)
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, Check, Mic2, Disc3, SlidersHorizontal, Sparkles, Music2, Play, ExternalLink } from 'lucide-react';
+import { ArrowUpRight, Check, Clapperboard, Mic2, Disc3, SlidersHorizontal, Sparkles, Music2, Play, ExternalLink } from 'lucide-react';
 import { SmartImage, LogoArt, logoVariantFor } from '../media';
 import { cx, fcfa } from '../../lib/format';
 import type { Equipment, Service } from '../../lib/types';
 
 const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   'enregistrement-studio': Mic2,
+  'location-studio': Clapperboard,
   mixage: SlidersHorizontal,
   mastering: Disc3,
   'composition-musicale': Music2,

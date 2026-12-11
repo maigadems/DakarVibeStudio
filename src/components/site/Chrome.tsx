@@ -24,6 +24,7 @@ const NAV = [
   { to: '/', label: 'Accueil', end: true },
   { to: '/services', label: 'Services' },
   { to: '/studio', label: 'Le studio' },
+  { to: '/location-studio', label: 'Location' },
   { to: '/equipements', label: 'Équipements' },
   { to: '/contact', label: 'Contact' }
 ];

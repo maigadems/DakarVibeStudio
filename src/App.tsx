@@ -20,6 +20,7 @@ const PageLoader: React.FC = () => (
 
 const Services = lazy(() => import('./pages/public/Services'));
 const Studio = lazy(() => import('./pages/public/Studio'));
+const StudioRental = lazy(() => import('./pages/public/StudioRental'));
 const EquipmentPage = lazy(() => import('./pages/public/EquipmentPage'));
 const Contact = lazy(() => import('./pages/public/Contact'));
 const Booking = lazy(() => import('./pages/public/Booking'));
@@ -91,6 +92,7 @@ const App: React.FC = () => {
         <Route index element={<Home />} />
         <Route path="services" element={<Services />} />
         <Route path="studio" element={<Studio />} />
+        <Route path="location-studio" element={<StudioRental />} />
         <Route path="galerie" element={<Navigate to="/studio" replace />} />
         <Route path="equipements" element={<EquipmentPage />} />
         <Route path="contact" element={<Contact />} />
