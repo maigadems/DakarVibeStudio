@@ -2,7 +2,7 @@
 // Aucune photo de personne : visuels = logo et photos ajoutées par le studio dans la galerie.
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, ArrowUpRight, Check, ExternalLink, Music, Users, Volume2, Zap } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Check, Clapperboard, ExternalLink, Music, Users, Volume2, Zap } from 'lucide-react';
 import { api } from '../../lib/api';
 import { useAsync, useDocumentTitle, useReveal } from '../../lib/hooks';
 import { useConfig } from '../../context/ConfigContext';
@@ -12,6 +12,7 @@ import { ProductionCard, type Production } from '../../components/Productions';
 import { Lightbox } from '../../components/Lightbox';
 import { PhotoMasonry } from '../../components/PhotoMasonry';
 import { LogoArt } from '../../components/media';
+import { RentalSpotlight } from '../../components/site/RentalSpotlight';
 
 const Waveform: React.FC<{ bars?: number; className?: string }> = ({ bars = 48, className }) => {
   const heights = useMemo(() => Array.from({ length: bars }, (_, i) => 20 + Math.round(Math.abs(Math.sin(i * 0.55) * Math.cos(i * 0.17)) * 80)), [bars]);
@@ -67,6 +68,7 @@ const Home: React.FC = () => {
   // Les productions mises en avant d'abord, puis les plus récentes (ordre défini par Jeuss)
   const productions = [...(data?.productions || [])].sort((a, b) => Number(b.is_featured) - Number(a.is_featured));
   const bookable = services.filter((s) => s.booking_mode !== 'quote');
+  const rental = services.find((s) => s.slug === 'location-studio');
   const featuredServices = (bookable.filter((s) => s.is_featured).length ? bookable.filter((s) => s.is_featured) : bookable).slice(0, 3);
   const equipment = useMemo(() => data?.equipment || [], [data]);
   const featuredEquipment = equipment.filter((e) => e.is_featured);
@@ -114,6 +116,11 @@ const Home: React.FC = () => {
                 <I className="h-4 w-4 text-ember" />{t}
               </span>
             ))}
+            <Link to="/location-studio" className="group relative flex items-center gap-2 overflow-hidden rounded-full border border-ember/60 bg-gradient-to-r from-ember/25 to-crimson/25 px-4 py-2 text-sm font-semibold text-bone transition hover:border-ember">
+              <span className="pointer-events-none absolute inset-y-0 left-0 w-1/3 animate-shine bg-gradient-to-r from-transparent via-white/20 to-transparent motion-reduce:hidden" />
+              <Clapperboard className="h-4 w-4 text-ember" />Location du studio
+              <span className="rounded-full bg-gradient-to-r from-ember to-crimson px-2 py-0.5 text-[10px] font-bold tracking-wider text-white">NOUVEAU</span>
+            </Link>
           </div>
 
           <div className="mt-12 flex animate-fade-up flex-col justify-center gap-3 sm:flex-row" style={{ animationDelay: '340ms' }}>
@@ -228,6 +235,9 @@ const Home: React.FC = () => {
           </div>
         </section>
       )}
+
+      {/* ============================================================ LOCATION DU STUDIO (mise en avant) */}
+      <RentalSpotlight price={rental?.price} />
 
       {/* ============================================================ NOUVEAUX SERVICES */}
       <section className="pb-24 sm:pb-32">

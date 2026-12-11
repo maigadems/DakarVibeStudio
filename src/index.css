@@ -41,7 +41,10 @@
 /* Révélation au défilement */
 /* Apparition au défilement : le contenu reste toujours visible (aucune attente) */
 .reveal { opacity: 1; transform: none; }
-@media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; } }
+/* .rise : glissement doux à l’apparition (contenu jamais invisible, transform/opacity uniquement) */
+.reveal.rise { opacity: .45; transform: translateY(28px); transition: transform .9s cubic-bezier(.2,.7,.2,1), opacity .9s ease; will-change: transform; }
+.reveal.rise.is-visible { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { .reveal, .reveal.rise { opacity: 1; transform: none; transition: none; } }
 
 .scrollbar-thin::-webkit-scrollbar { height: 6px; width: 6px; }
 .scrollbar-thin::-webkit-scrollbar-thumb { background: #34343a; border-radius: 999px; }
