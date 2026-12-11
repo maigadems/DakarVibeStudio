@@ -20,6 +20,7 @@ interface ValidationItem {
   amount: number;
   montant_total: number;
   method: 'wave' | 'especes' | 'studio';
+  declared?: boolean;
   created_at: string;
 }
 
@@ -58,6 +59,7 @@ export const AdminValidations: React.FC = () => {
                   <p className="font-semibold">{it.nom}</p>
                   <span className={cx('rounded-full border px-2 py-0.5 text-[11px] font-semibold', METHOD[it.method].cls)}>{METHOD[it.method].label}</span>
                   <Badge tone={it.type === 'initial' ? 'amber' : 'blue'}>{TYPE[it.type]}</Badge>
+                  {it.declared && <Badge tone="green">Client : « J’ai payé »</Badge>}
                   {it.statut === 'expiree' && <Badge tone="neutral">Délai dépassé</Badge>}
                 </div>
                 <p className="mt-1 truncate text-sm text-bone-400">

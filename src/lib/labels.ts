@@ -52,6 +52,7 @@ export const HISTORY: Record<string, string> = {
   payment_rejected: 'Paiement annoncé refusé (non reçu)',
   orange_money_requested: 'Client invité à payer par Orange Money',
   wave_redirect: 'Client envoyé vers Wave pour payer',
+  payment_declared: 'Client : « J’ai payé » (à vérifier dans Wave Business)',
   payment_link_sent: 'Lien de paiement envoyé',
   payment_link_failed: 'Échec d’envoi du lien de paiement',
   payment_conflict: 'Conflit de paiement',

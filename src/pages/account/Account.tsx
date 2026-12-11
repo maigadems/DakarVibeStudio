@@ -174,7 +174,7 @@ const ReservationCard: React.FC<{ r: Reservation; onReschedule: () => void; onCh
     setBusy('confirm-payment');
     try {
       await api(`/client/reservations/${r.id}/confirm-payment`, { method: 'POST' });
-      toast('Merci ! Votre paiement est enregistré.');
+      toast('Merci ! Le studio vérifie votre paiement Wave et confirmera la réservation.');
       onChanged();
     } catch (e: any) { toast(e.message, 'error'); }
     setBusy(null);
@@ -240,7 +240,10 @@ const ReservationCard: React.FC<{ r: Reservation; onReschedule: () => void; onCh
       )}
       {r.statut === 'annulee' && r.cancel_reason && <p className="mt-4 text-xs text-bone-600">Motif : {r.cancel_reason}</p>}
 
-      {r.statut === 'en_attente' && <Alert tone="warning" className="mt-4">Votre créneau est réservé. Payez via Wave puis cliquez sur « J’ai payé » pour confirmer la réservation (vous pouvez le faire à tout moment depuis cet espace).</Alert>}
+      {r.statut === 'en_attente' && (r.payment_declared
+        ? <Alert tone="info" className="mt-4">Paiement signalé : le studio vérifie la réception sur Wave. Vous serez prévenu sur WhatsApp dès que la réservation est confirmée.</Alert>
+        : <Alert tone="warning" className="mt-4">Payez via Wave puis cliquez sur « J’ai payé ». Le créneau n’est réservé qu’une fois le paiement vérifié par le studio ; sans paiement, la demande expire au bout de 20 minutes.</Alert>)}
+      {r.statut !== 'en_attente' && r.payment_declared && <Alert tone="info" className="mt-4">Paiement signalé : le studio vérifie la réception sur Wave.</Alert>}
       <Confirm open={confirmCash} onClose={() => setConfirmCash(false)} title="Payer en espèces"
         message={<>Vous réglerez <strong>{fcfa(dueAmount)}</strong> au studio{due ? <> (« {due.label} »)</> : null}. L’équipe validera la réception{due ? '' : ' avant le début de la session'}.</>}
         confirmLabel="Confirmer" onConfirm={async () => {

@@ -12,7 +12,7 @@ export interface PaymentResult {
 export const openPaymentTab = (): Window | null => window.open('', '_blank');
 
 // Ouvre Wave dans un autre onglet (lien direct : Wave ne renvoie rien au site, le client
-// confirme avec « J'ai payé » depuis son espace). Mode API (auto) : redirection classique.
+// signale « J'ai payé » depuis son espace et le studio vérifie avant de valider). Mode API (auto) : redirection classique.
 // Renvoie false si aucun lien n'a été fourni.
 export const followPayment = (r: PaymentResult, tab?: Window | null): boolean => {
   if (!r.redirectUrl) { tab?.close(); return false; }

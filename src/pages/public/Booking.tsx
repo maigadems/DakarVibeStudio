@@ -101,7 +101,7 @@ const Booking: React.FC = () => {
       <div className="container-x">
         <p className="eyebrow">Réservation</p>
         <h1 className="mt-4 text-4xl font-semibold sm:text-5xl">{isOrder ? <>Passez votre <span className="serif-accent text-gradient">commande.</span></> : <>Réservez votre <span className="serif-accent text-gradient">session.</span></>}</h1>
-        <p className="mt-3 max-w-xl text-bone-400">Créneaux mis à jour en temps réel. Le créneau est bloqué pour vous dès la validation ; une fois payé sur Wave, cliquez sur « J’ai payé » dans votre espace.</p>
+        <p className="mt-3 max-w-xl text-bone-400">Créneaux mis à jour en temps réel. Payez sur Wave puis cliquez sur « J’ai payé » dans votre espace : le créneau vous est attribué dès que le studio a vérifié le paiement.</p>
 
         {loading && <Spinner label="Chargement des services…" />}
         {error && <div className="mt-10"><ErrorState message={error} onRetry={reload} /></div>}
